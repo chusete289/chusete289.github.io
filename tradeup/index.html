@@ -139,6 +139,9 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
 .bigv{font-family:var(--fd);font-size:34px;font-weight:700;letter-spacing:-.04em;margin-top:16px;line-height:1.1}
 .status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--up);background:var(--up-bg);padding:5px 10px;border-radius:999px;margin-top:12px}
 .status svg{width:14px;height:14px}
+.hzv{font-family:var(--fd);font-size:28px;font-weight:700;letter-spacing:-.03em;margin:14px 2px 0;line-height:1.1}
+.hzs{font-size:13.5px;font-weight:600;margin:4px 2px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hznote{font-size:12.5px;color:var(--muted);margin:10px 2px 0}
 .skel{display:inline-block;height:40px;width:200px;border-radius:10px;background:var(--chip)}
 </style>
 
@@ -164,6 +167,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
       <button type="button" data-r="1M" aria-pressed="false">1M</button>
       <button type="button" data-r="MAX" aria-pressed="true">3M</button>
     </div>
+    <div class="sec" id="sec-hz" hidden><div class="sec-h"><h2>A largo plazo</h2><span class="muted" style="font-size:12.5px">simulado con 20.000 €</span></div><div class="ranges" id="hz-r" role="group" aria-label="Horizonte"><button type="button" data-h="1_anio" aria-pressed="false">1 año</button><button type="button" data-h="2_anios" aria-pressed="false">2 años</button><button type="button" data-h="5_anios" aria-pressed="true">5 años</button><button type="button" data-h="desde_2017" aria-pressed="false">9 años</button></div><div id="hz"></div></div>
     <div class="sec"><div class="sec-h"><h2>Tu dinero</h2></div><div class="card" id="dinero"></div></div>
     <div class="sec" id="sec-inv"><div class="sec-h"><h2>Inversiones</h2></div><div class="card" id="inversiones"></div></div>
     <div class="sec"><div class="sec-h"><h2>Operativa diaria</h2></div><div class="card" id="operativa"></div></div>
@@ -212,7 +216,7 @@ var HLAB={QQQ:"N100",EEM:"EM",SPY:"S&P",EFA:"EAFE",BTC:"₿",ETH:"Ξ",AGG:"Bo"};
 var MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
 var DIA=["dom","lun","mar","mié","jue","vie","sáb"];
 var VISTAS=["inicio","actividad","evolucion","cuenta"];
-var S={estado:null,ops:[],cart:null,px:{},ok:false,C:null,rango:"MAX",vista:"inicio",nAct:40,fAct:"todos",pila:[],etq:"",gid:0};
+var S={hz:null,hzSel:"5_anios",estado:null,ops:[],cart:null,px:{},ok:false,C:null,rango:"MAX",vista:"inicio",nAct:40,fAct:"todos",pila:[],etq:"",gid:0};
 
 function h(tag,attrs){var e=document.createElement(tag);if(attrs){for(var k in attrs){var v=attrs[k];if(v==null||v===false)continue;
   if(k==="class")e.className=v;else if(k==="text")e.textContent=v;else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?"":v)}}
@@ -356,7 +360,7 @@ function filaOp(r,conFecha){var o=r.o;
     h("span",{class:"mid"},h("span",{class:"t",text:nombre(o.a)}),h("span",{class:"s",text:(o.s==="C"?"Venta":"Compra")+" · "+(conFecha?fd(r.te)+" · ":"")+st(o.he)})),
     h("span",{class:"r"},h("b",{class:cl(r.pnl),text:sg(r.pnl,2," €")}),h("span",{text:sg(nn(o.p),2," %")})))}
 function pintarInicio(){
-  var C=S.C,E=S.estado||{};pintarGrafico();
+  var C=S.C,E=S.estado||{};pintarGrafico();pintarHz();
   var din=document.getElementById("dinero");din.textContent="";var L=Array.isArray(E.abiertas)?E.abiertas.filter(Boolean):[];
   if(C.pc>0)din.appendChild(h("button",{type:"button",class:"row",onclick:function(){var x=document.getElementById("sec-inv");if(x&&x.scrollIntoView)x.scrollIntoView({behavior:"smooth",block:"start"})}},icono("cesta"),
     h("span",{class:"mid"},h("span",{class:"t",text:"Invertido"}),h("span",{class:"s",text:C.H.filter(function(x){return !x.liq&&!x.fuera}).length+" activos"+(C.liq>0.5&&C.cart?" · "+num(C.liq/C.cart*100,0)+" % en letras":" a largo plazo")})),h("span",{class:"r"},h("b",{text:eur(C.cart)}),h("span",{class:cl(C.pnlCart),text:sg(C.pnlCart,2," €")}))));
@@ -381,6 +385,24 @@ function pintarInicio(){
   if(!C.rows.length)ope.appendChild(h("div",{class:"empty",text:"Todavía no hay operaciones."}));
   var ul=document.getElementById("ultimos");ul.textContent="";C.ev.slice(-5).reverse().forEach(function(r){ul.appendChild(filaOp(r,true))});
   if(!C.ev.length)ul.appendChild(h("div",{class:"empty",text:"Todavía no hay operaciones."}))}
+
+function pintarHz(){var sec=document.getElementById("sec-hz"),box=document.getElementById("hz"),H=S.hz;
+  if(!H||!H.resumen||!H.serie){sec.hidden=true;return}sec.hidden=false;box.textContent="";
+  Array.prototype.forEach.call(document.getElementById("hz-r").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.h===S.hzSel))});
+  var R=H.resumen[S.hzSel];if(!R){box.appendChild(h("div",{class:"empty",text:"Sin datos para este periodo."}));return}
+  var a=R.fios||{},sp=R.sp500||{},g=nn(a.ganancia_eur);
+  box.appendChild(h("div",{class:"hzv",text:eur(nn(a.valor_final_eur),0)}));
+  box.appendChild(h("div",{class:"hzs"},h("span",{class:"badge "+cl(g),text:(g>0?"▲ ":(g<0?"▼ ":""))+num(Math.abs(g/20000*100),1)+" %"}),h("span",{class:cl(g),text:sg(g,0," €")}),h("span",{class:"muted",text:"del "+fdl(T(st(a.inicio)))+" de "+st(a.inicio).slice(0,4)+" al "+fdl(T(st(a.fin)))+" de "+st(a.fin).slice(0,4)})));
+  var pts=[],i0=null,t0=T(st(a.inicio)),t1=T(st(a.fin));st(H.serie).split(",").forEach(function(p){var q=p.split(":");if(q.length!==2)return;var d=q[0],t=Date.UTC(2000+ +d.slice(0,2),+d.slice(2,4)-1,+d.slice(4,6)),v=nn(q[1]);if(t<t0-6*864e5||t>t1+864e5||!(v>0))return;if(i0==null)i0=v;pts.push({t:t,v:20000*v/i0})});
+  if(pts.length>2){var se={t0:pts[0].t,t1:pts[pts.length-1].t,v0:20000,v1:pts[pts.length-1].v,pts:pts};grafEn(box,se,150,"Evolución simulada")}
+  var gr=h("div",{class:"grid2"});[["Rentabilidad anual",sg(nn(a.rentabilidad_anual_pct),1," %"),cl(nn(a.rentabilidad_anual_pct))],["Peor caída","−"+num(nn(a.peor_caida_pct),1)+" %"],["S&P 500 mismo periodo",sg(nn(sp.ganancia_eur),0," €"),cl(nn(sp.ganancia_eur))],["S&P 500 anual · caída",sg(nn(sp.rentabilidad_anual_pct),1," %")+" · −"+num(nn(sp.peor_caida_pct),0)+" %"]].forEach(function(x){gr.appendChild(h("div",{class:"tile"},h("div",{class:"k",text:x[0]}),h("div",{class:"v "+(x[2]||""),text:x[1]})))});
+  box.appendChild(h("div",{class:"sec",style:"margin-top:12px"},gr));
+  var ap=a.aportacion_eur||{},op=a.operaciones||{},card=h("div",{class:"card",style:"margin-top:10px"});
+  [["cesta","cartera","Cartera a largo plazo","con filtro de tendencia"],["oro","oro","Oro a la apertura",(op.oro||0)+" operaciones"],["canal","canal","Copia del canal",(op.canal||0)+" operaciones"],["orb","orb","Rango de apertura",(op.orb||0)+" operaciones"]].forEach(function(x){var v=nn(ap[x[1]]);
+    card.appendChild(h("div",{class:"row"},icono(x[0]),h("span",{class:"mid"},h("span",{class:"t",text:x[2]}),h("span",{class:"s",text:x[3]})),h("span",{class:"r"},h("b",{class:cl(v),text:sg(v,0," €")}))))});
+  box.appendChild(card);
+  box.appendChild(h("p",{class:"hznote",text:"Simulación del bot con las mismas reglas de la app y 20.000 € al inicio de cada periodo (datos hasta el "+fdl(T(st(H.hasta)))+"). Las operaciones antes de que cada estrategia estuviera en marcha están calculadas, no hechas. El gráfico es semanal y aproximado."}))}
+document.getElementById("hz-r").addEventListener("click",function(e){var b=e.target.closest("button[data-h]");if(!b)return;S.hzSel=b.dataset.h;pintarHz()});
 
 /* ---------- actividad ---------- */
 function filaInfo(ic,t,s,der){return h("div",{class:"row"},icono(ic),h("span",{class:"mid"},h("span",{class:"t",text:t}),h("span",{class:"s",text:s})),der?h("span",{class:"r"},h("b",{text:der})):null)}
@@ -511,7 +533,7 @@ try{new MutationObserver(repintar).observe(document.documentElement,{attributes:
 /* ---------- datos ---------- */
 function aviso(t){document.getElementById("amt").textContent="—";var c=document.getElementById("chg");c.textContent="";c.appendChild(h("span",{class:"when",text:t}))}
 function recibir(docs){var estado=null,ops=[],cart=null,px={};docs.forEach(function(d){var x=d.data;if(!x||typeof x!=="object")return;
-    if(d.id==="estado")estado=x;else if(d.id==="cartera")cart=x;
+    if(d.id==="horizontes"){S.hz=x;return}if(d.id==="estado")estado=x;else if(d.id==="cartera")cart=x;
     else if(d.id==="precios"){for(var k in x){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&x[k]&&typeof x[k]==="object")px[k]=x[k]}}
     else if(Array.isArray(x.ops))x.ops.forEach(function(o){if(o&&typeof o==="object"&&o.id&&o.f&&o.he)ops.push(o)})});
   if(!estado&&!ops.length){aviso("La cuenta todavía está vacía.");return}
