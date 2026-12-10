@@ -55,7 +55,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
 .chart{margin:12px -6px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .chart svg{display:block;width:100%;height:auto}
 .ranges{display:flex;gap:4px;background:var(--chip);border-radius:12px;padding:4px;margin-top:8px}
-.ranges button{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted)}
+.ranges button{flex:1;min-width:0;text-align:center;padding:7px 0;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted)}
 .ranges button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 
 /* Tarjetas y filas */
@@ -166,8 +166,12 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
       <button type="button" data-r="1S" aria-pressed="false">1S</button>
       <button type="button" data-r="1M" aria-pressed="false">1M</button>
       <button type="button" data-r="MAX" aria-pressed="true">3M</button>
+      <button type="button" data-r="1_anio" aria-pressed="false">1A</button>
+      <button type="button" data-r="2_anios" aria-pressed="false">2A</button>
+      <button type="button" data-r="5_anios" aria-pressed="false">5A</button>
+      <button type="button" data-r="desde_2017" aria-pressed="false">9A</button>
     </div>
-    <div class="sec" id="sec-hz" hidden><div class="sec-h"><h2>A largo plazo</h2><span class="muted" style="font-size:12.5px">simulado con 20.000 €</span></div><div class="ranges" id="hz-r" role="group" aria-label="Horizonte"><button type="button" data-h="1_anio" aria-pressed="false">1 año</button><button type="button" data-h="2_anios" aria-pressed="false">2 años</button><button type="button" data-h="5_anios" aria-pressed="true">5 años</button><button type="button" data-h="desde_2017" aria-pressed="false">9 años</button></div><div id="hz"></div></div>
+    <div class="sec" id="sec-hz"><div class="sec-h"><h2>Resumen del periodo</h2><span class="muted" id="hz-tag" style="font-size:12.5px"></span></div><div id="hz"></div></div>
     <div class="sec"><div class="sec-h"><h2>Tu dinero</h2></div><div class="card" id="dinero"></div></div>
     <div class="sec" id="sec-inv"><div class="sec-h"><h2>Inversiones</h2></div><div class="card" id="inversiones"></div></div>
     <div class="sec"><div class="sec-h"><h2>Operativa diaria</h2></div><div class="card" id="operativa"></div></div>
@@ -351,10 +355,19 @@ function cabecera(v,base,etiqueta){
   c.appendChild(h("span",{class:"badge "+k,text:(d>0.004?"▲ ":(d<-0.004?"▼ ":""))+num(Math.abs(p))+" %"}));
   c.appendChild(h("span",{class:k,text:sg(d,2," €")}));
   c.appendChild(h("span",{class:"when",text:etiqueta}))}
-function pintarGrafico(){var R=rangoActual(),se=serie(R.t0,R.t1);S.etq=R.et;
+var LARGO={"1_anio":1,"2_anios":1,"5_anios":1,"desde_2017":1};
+function serieLarga(k){var H=S.hz,R=H&&H.resumen&&H.resumen[k];if(!R||!H.serie)return null;var a=R.fios||{},pts=[],i0=null,t0=T(st(a.inicio)),t1=T(st(a.fin)),vf=nn(a.valor_final_eur);
+  st(H.serie).split(",").forEach(function(p){var q=p.split(":");if(q.length!==2)return;var d=q[0],t=Date.UTC(2000+ +d.slice(0,2),+d.slice(2,4)-1,+d.slice(4,6)),v=nn(q[1]);if(t<t0-6*864e5||t>t1+864e5||!(v>0))return;if(i0==null)i0=v;pts.push({t:t,v:20000*v/i0})});
+  if(pts.length<3)return null;var L=pts[pts.length-1].v,k2=(L!==20000&&vf)?(vf-20000)/(L-20000):1;pts.forEach(function(p){p.v=20000+(p.v-20000)*k2});pts[0].t=Math.min(pts[0].t,t0);
+  return {t0:pts[0].t,t1:pts[pts.length-1].t,v0:20000,v1:pts[pts.length-1].v,pts:pts,a:a,R:R}}
+function pintarGrafico(){if(LARGO[S.rango]&&!serieLarga(S.rango))S.rango="MAX";
+  Array.prototype.forEach.call(document.getElementById("ranges").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.r===S.rango));if(LARGO[b.dataset.r])b.hidden=!serieLarga(b.dataset.r)});
+  if(LARGO[S.rango]){var sl=serieLarga(S.rango),a=sl.a;S.etq="simulado · desde "+fdl(sl.t0)+" de "+new Date(sl.t0).getUTCFullYear();
+    dibujar(document.getElementById("svg"),sl,{h:200,scrub:function(v,t){if(v==null)cabecera(sl.v1,sl.v0,S.etq);else cabecera(v,sl.v0,fd(t)+" "+new Date(t).getUTCFullYear())}});
+    cabecera(sl.v1,sl.v0,S.etq);pintarResumen({largo:true,sl:sl});return}
+  var R=rangoActual(),se=serie(R.t0,R.t1);S.etq=R.et;
   dibujar(document.getElementById("svg"),se,{h:200,scrub:function(v,t){if(v==null)cabecera(se.v1,se.v0,S.etq);else cabecera(v,se.v0,fd(t)+" · "+fh(t))}});
-  cabecera(se.v1,se.v0,S.etq);
-  Array.prototype.forEach.call(document.getElementById("ranges").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.r===S.rango))})}
+  cabecera(se.v1,se.v0,S.etq);pintarResumen({largo:false,se:se,R:R})}
 function filaOp(r,conFecha){var o=r.o;
   return h("button",{type:"button",class:"row",onclick:function(){empujar("Orden",function(c){pantallaOp(c,r)})}},icono(o.a),
     h("span",{class:"mid"},h("span",{class:"t",text:nombre(o.a)}),h("span",{class:"s",text:(o.s==="C"?"Venta":"Compra")+" · "+(conFecha?fd(r.te)+" · ":"")+st(o.he)})),
@@ -386,23 +399,26 @@ function pintarInicio(){
   var ul=document.getElementById("ultimos");ul.textContent="";C.ev.slice(-5).reverse().forEach(function(r){ul.appendChild(filaOp(r,true))});
   if(!C.ev.length)ul.appendChild(h("div",{class:"empty",text:"Todavía no hay operaciones."}))}
 
-function pintarHz(){var sec=document.getElementById("sec-hz"),box=document.getElementById("hz"),H=S.hz;
-  if(!H||!H.resumen||!H.serie){sec.hidden=true;return}sec.hidden=false;box.textContent="";
-  Array.prototype.forEach.call(document.getElementById("hz-r").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.h===S.hzSel))});
-  var R=H.resumen[S.hzSel];if(!R){box.appendChild(h("div",{class:"empty",text:"Sin datos para este periodo."}));return}
-  var a=R.fios||{},sp=R.sp500||{},g=nn(a.ganancia_eur);
-  box.appendChild(h("div",{class:"hzv",text:eur(nn(a.valor_final_eur),0)}));
-  box.appendChild(h("div",{class:"hzs"},h("span",{class:"badge "+cl(g),text:(g>0?"▲ ":(g<0?"▼ ":""))+num(Math.abs(g/20000*100),1)+" %"}),h("span",{class:cl(g),text:sg(g,0," €")}),h("span",{class:"muted",text:"del "+fdl(T(st(a.inicio)))+" de "+st(a.inicio).slice(0,4)+" al "+fdl(T(st(a.fin)))+" de "+st(a.fin).slice(0,4)})));
-  var pts=[],i0=null,t0=T(st(a.inicio)),t1=T(st(a.fin));st(H.serie).split(",").forEach(function(p){var q=p.split(":");if(q.length!==2)return;var d=q[0],t=Date.UTC(2000+ +d.slice(0,2),+d.slice(2,4)-1,+d.slice(4,6)),v=nn(q[1]);if(t<t0-6*864e5||t>t1+864e5||!(v>0))return;if(i0==null)i0=v;pts.push({t:t,v:20000*v/i0})});
-  if(pts.length>2){var se={t0:pts[0].t,t1:pts[pts.length-1].t,v0:20000,v1:pts[pts.length-1].v,pts:pts};grafEn(box,se,150,"Evolución simulada")}
-  var gr=h("div",{class:"grid2"});[["Rentabilidad anual",sg(nn(a.rentabilidad_anual_pct),1," %"),cl(nn(a.rentabilidad_anual_pct))],["Peor caída","−"+num(nn(a.peor_caida_pct),1)+" %"],["S&P 500 mismo periodo",sg(nn(sp.ganancia_eur),0," €"),cl(nn(sp.ganancia_eur))],["S&P 500 anual · caída",sg(nn(sp.rentabilidad_anual_pct),1," %")+" · −"+num(nn(sp.peor_caida_pct),0)+" %"]].forEach(function(x){gr.appendChild(h("div",{class:"tile"},h("div",{class:"k",text:x[0]}),h("div",{class:"v "+(x[2]||""),text:x[1]})))});
-  box.appendChild(h("div",{class:"sec",style:"margin-top:12px"},gr));
-  var ap=a.aportacion_eur||{},op=a.operaciones||{},card=h("div",{class:"card",style:"margin-top:10px"});
-  [["cesta","cartera","Cartera a largo plazo","con filtro de tendencia"],["oro","oro","Oro a la apertura",(op.oro||0)+" operaciones"],["canal","canal","Copia del canal",(op.canal||0)+" operaciones"],["orb","orb","Rango de apertura",(op.orb||0)+" operaciones"]].filter(function(x){return (S.exc||[]).indexOf(x[1])<0}).forEach(function(x){var v=nn(ap[x[1]]);
-    card.appendChild(h("div",{class:"row"},icono(x[0]),h("span",{class:"mid"},h("span",{class:"t",text:x[2]}),h("span",{class:"s",text:x[3]})),h("span",{class:"r"},h("b",{class:cl(v),text:sg(v,0," €")}))))});
-  box.appendChild(card);
-  box.appendChild(h("p",{class:"hznote",text:"Simulación del bot con las mismas reglas de la app y 20.000 € al inicio de cada periodo (datos hasta el "+fdl(T(st(H.hasta)))+"). Las operaciones antes de que cada estrategia estuviera en marcha están calculadas, no hechas. El gráfico es semanal y aproximado."}))}
-document.getElementById("hz-r").addEventListener("click",function(e){var b=e.target.closest("button[data-h]");if(!b)return;S.hzSel=b.dataset.h;pintarHz()});
+function pintarHz(){}
+function ddPct(pts){var pk=-Infinity,dd=0;pts.forEach(function(p){if(p.v>pk)pk=p.v;if(pk>0)dd=Math.max(dd,(pk-p.v)/pk*100)});return dd}
+function spy(t0,t1){var f=Object.keys(S.px).sort().filter(function(d){return nn(S.px[d].SPY)>0});if(f.length<2)return null;var d0=new Date(t0).toISOString().slice(0,10),d1=new Date(t1).toISOString().slice(0,10),a=null,b=null;
+  f.forEach(function(d){if(d<d0)a=d;if(d<=d1)b=d});if(!a)a=f[0];if(!b||b<=a)return null;return nn(S.px[b].SPY)/nn(S.px[a].SPY)-1}
+function pintarResumen(o){var box=document.getElementById("hz"),tag=document.getElementById("hz-tag");box.textContent="";var C=S.C,filas=[],tiles=[],nota="";
+  var ICO={cartera:["cesta","Cartera a largo plazo","con filtro de tendencia"],oro:["oro","Oro a la apertura",""],canal:["canal","Copia del canal",""],orb:["orb","Rango de apertura",""]};
+  if(o.largo){var a=o.sl.a,sp=o.sl.R.sp500||{},ap=a.aportacion_eur||{},op=a.operaciones||{};tag.textContent="simulado con 20.000 €";
+    tiles=[["Rentabilidad anual",sg(nn(a.rentabilidad_anual_pct),1," %"),cl(nn(a.rentabilidad_anual_pct))],["Peor caída","−"+num(nn(a.peor_caida_pct),1)+" %"],["S&P 500 mismo periodo",sg(nn(sp.ganancia_eur),0," €"),cl(nn(sp.ganancia_eur))],["S&P 500 anual · caída",sg(nn(sp.rentabilidad_anual_pct),1," %")+" · −"+num(nn(sp.peor_caida_pct),0)+" %"]];
+    ["cartera","oro","canal","orb"].forEach(function(k){if(ap[k]==null||(S.exc||[]).indexOf(k)>=0)return;filas.push([k,nn(ap[k]),k==="cartera"?ICO[k][2]:(op[k]||0)+" operaciones"])});
+    nota="Simulación del bot con las reglas de la app y 20.000 € al inicio del periodo (datos hasta el "+fdl(T(st(S.hz.hasta)))+"). Lo anterior a que cada estrategia estuviera en marcha está calculado, no hecho. El gráfico es semanal."}
+  else{var se=o.se,t0=se.t0,t1=se.t1,g=se.v1-se.v0,pc=se.v0?g/se.v0*100:0,sp=spy(t0,t1);tag.textContent="datos del prototipo";
+    var dias=(t1-t0)/864e5,anu=dias>=60&&se.v0>0?(Math.pow(se.v1/se.v0,365/dias)-1)*100:null;
+    var rs=C.rows.filter(function(r){return r.ts>=t0&&r.ts<=t1}),gan=rs.filter(function(r){return r.pnl>0}).length;
+    tiles=[[anu==null?"Rentabilidad del periodo":"Rentabilidad anualizada",anu==null?sg(pc,2," %"):sg(anu,1," %"),cl(anu==null?pc:anu)],["Peor caída",ddPct(se.pts)>0.005?"−"+num(ddPct(se.pts),1)+" %":"0 %"],["S&P 500 mismo periodo",sp==null?"—":sg(se.v0*sp,0," €"),sp==null?"":cl(sp)],[rs.length?"Operaciones · ganadas":"Operaciones",String(rs.length)+(rs.length?" · "+num(gan/rs.length*100,0)+" %":"")]];
+    if(C.pc>0){var dc=0;C.orden.forEach(function(k){var d=C.dias[k],td=T(d.f,"22:00");if(td>=t0&&td<=t1)dc+=d.dCart});filas.push(["cartera",dc,ICO.cartera[2]])}
+    ["oro","canal","orb"].forEach(function(l){var x=rs.filter(function(r){return r.o.l===l});if(!C.L[l])return;filas.push([l,x.reduce(function(s,r){return s+r.pnl},0),x.length+(x.length===1?" operación":" operaciones")])});
+    nota="Resultado real del prototipo en este periodo: cartera valorada a diario y operaciones cerradas. El S&P 500 es lo que habría hecho el mismo dinero del inicio."}
+  var gr=h("div",{class:"grid2"});tiles.forEach(function(x){gr.appendChild(h("div",{class:"tile"},h("div",{class:"k",text:x[0]}),h("div",{class:"v "+(x[2]||""),text:x[1]})))});box.appendChild(gr);
+  if(filas.length){var card=h("div",{class:"card",style:"margin-top:10px"});filas.forEach(function(x){var I=ICO[x[0]];card.appendChild(h("div",{class:"row"},icono(I[0]),h("span",{class:"mid"},h("span",{class:"t",text:I[1]}),h("span",{class:"s",text:x[2]})),h("span",{class:"r"},h("b",{class:cl(x[1]),text:sg(x[1],0," €")}))))});box.appendChild(card)}
+  box.appendChild(h("p",{class:"hznote",text:nota}))}
 
 /* ---------- actividad ---------- */
 function filaInfo(ic,t,s,der){return h("div",{class:"row"},icono(ic),h("span",{class:"mid"},h("span",{class:"t",text:t}),h("span",{class:"s",text:s})),der?h("span",{class:"r"},h("b",{text:der})):null)}
