@@ -1,8 +1,8 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F3F4F8" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#080A10" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="noindex,nofollow"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TradeUp">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>TradeUp</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap">
@@ -55,7 +55,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
 .chart{margin:12px -6px 0;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .chart svg{display:block;width:100%;height:auto}
 .ranges{display:flex;gap:4px;background:var(--chip);border-radius:12px;padding:4px;margin-top:8px}
-.ranges button{flex:1;min-width:0;text-align:center;padding:7px 0;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted)}
+.ranges button{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:13px;font-weight:700;color:var(--muted)}
 .ranges button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 
 /* Tarjetas y filas */
@@ -103,6 +103,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px 14px;min-width:0}
 .tile .k{font-size:12.5px;color:var(--muted);font-weight:500}
+#hz .tile .v{font-size:15.5px}
 .tile .v{font-family:var(--fd);font-size:18px;font-weight:700;letter-spacing:-.02em;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kv{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .kv:last-child{border-bottom:0}
@@ -156,7 +157,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
 
   <section id="v-inicio">
     <div class="val">
-      <div class="lbl">Valor de la cartera</div>
+      <div class="lbl" id="lbl">Valor de la cartera</div>
       <div class="amt" id="amt"><span class="skel"></span></div>
       <div class="chg" id="chg"></div>
     </div>
@@ -166,12 +167,12 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
       <button type="button" data-r="1S" aria-pressed="false">1S</button>
       <button type="button" data-r="1M" aria-pressed="false">1M</button>
       <button type="button" data-r="MAX" aria-pressed="true">3M</button>
-      <button type="button" data-r="1_anio" aria-pressed="false">1A</button>
-      <button type="button" data-r="2_anios" aria-pressed="false">2A</button>
-      <button type="button" data-r="5_anios" aria-pressed="false">5A</button>
-      <button type="button" data-r="desde_2017" aria-pressed="false">9A</button>
+      <button type="button" data-r="1_anio" data-largo aria-pressed="false" hidden>1A</button>
+      <button type="button" data-r="2_anios" data-largo aria-pressed="false" hidden>2A</button>
+      <button type="button" data-r="5_anios" data-largo aria-pressed="false" hidden>5A</button>
+      <button type="button" data-r="desde_2017" data-largo aria-pressed="false" hidden>9A</button>
     </div>
-    <div class="sec" id="sec-hz"><div class="sec-h"><h2>Resumen del periodo</h2><span class="muted" id="hz-tag" style="font-size:12.5px"></span></div><div id="hz"></div></div>
+    <div id="hz"></div>
     <div class="sec"><div class="sec-h"><h2>Tu dinero</h2></div><div class="card" id="dinero"></div></div>
     <div class="sec" id="sec-inv"><div class="sec-h"><h2>Inversiones</h2></div><div class="card" id="inversiones"></div></div>
     <div class="sec"><div class="sec-h"><h2>Operativa diaria</h2></div><div class="card" id="operativa"></div></div>
@@ -355,25 +356,48 @@ function cabecera(v,base,etiqueta){
   c.appendChild(h("span",{class:"badge "+k,text:(d>0.004?"▲ ":(d<-0.004?"▼ ":""))+num(Math.abs(p))+" %"}));
   c.appendChild(h("span",{class:k,text:sg(d,2," €")}));
   c.appendChild(h("span",{class:"when",text:etiqueta}))}
-var LARGO={"1_anio":1,"2_anios":1,"5_anios":1,"desde_2017":1};
-function serieLarga(k){var H=S.hz,R=H&&H.resumen&&H.resumen[k];if(!R||!H.serie)return null;var a=R.fios||{},pts=[],i0=null,t0=T(st(a.inicio)),t1=T(st(a.fin)),vf=nn(a.valor_final_eur);
-  st(H.serie).split(",").forEach(function(p){var q=p.split(":");if(q.length!==2)return;var d=q[0],t=Date.UTC(2000+ +d.slice(0,2),+d.slice(2,4)-1,+d.slice(4,6)),v=nn(q[1]);if(t<t0-6*864e5||t>t1+864e5||!(v>0))return;if(i0==null)i0=v;pts.push({t:t,v:20000*v/i0})});
-  if(pts.length<3)return null;var L=pts[pts.length-1].v,k2=(L!==20000&&vf)?(vf-20000)/(L-20000):1;pts.forEach(function(p){p.v=20000+(p.v-20000)*k2});pts[0].t=Math.min(pts[0].t,t0);
-  return {t0:pts[0].t,t1:pts[pts.length-1].t,v0:20000,v1:pts[pts.length-1].v,pts:pts,a:a,R:R}}
-function pintarGrafico(){if(LARGO[S.rango]&&!serieLarga(S.rango))S.rango="MAX";
-  Array.prototype.forEach.call(document.getElementById("ranges").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.r===S.rango));if(LARGO[b.dataset.r])b.hidden=!serieLarga(b.dataset.r)});
-  if(LARGO[S.rango]){var sl=serieLarga(S.rango),a=sl.a;S.etq="simulado · desde "+fdl(sl.t0)+" de "+new Date(sl.t0).getUTCFullYear();
-    dibujar(document.getElementById("svg"),sl,{h:200,scrub:function(v,t){if(v==null)cabecera(sl.v1,sl.v0,S.etq);else cabecera(v,sl.v0,fd(t)+" "+new Date(t).getUTCFullYear())}});
-    cabecera(sl.v1,sl.v0,S.etq);pintarResumen({largo:true,sl:sl});return}
-  var R=rangoActual(),se=serie(R.t0,R.t1);S.etq=R.et;
-  dibujar(document.getElementById("svg"),se,{h:200,scrub:function(v,t){if(v==null)cabecera(se.v1,se.v0,S.etq);else cabecera(v,se.v0,fd(t)+" · "+fh(t))}});
-  cabecera(se.v1,se.v0,S.etq);pintarResumen({largo:false,se:se,R:R})}
+/* Un solo gráfico para todos los periodos. Hasta 3M sale de la cuenta del prototipo; de 1A en adelante, de la simulación del bot con 20.000 €. */
+function largo(){var H=S.hz;return (H&&H.resumen&&H.serie&&H.resumen[S.rango])||null}
+function serieLarga(R){var a=R.fios||{},pts=[],i0=null,t0=T(st(a.inicio)),t1=T(st(a.fin));
+  st(S.hz.serie).split(",").forEach(function(p){var q=p.split(":");if(q.length!==2)return;var d=q[0],t=Date.UTC(2000+ +d.slice(0,2),+d.slice(2,4)-1,+d.slice(4,6)),v=nn(q[1]);if(t<t0-6*864e5||t>t1+864e5||!(v>0))return;if(i0==null)i0=v;pts.push({t:t,v:20000*v/i0})});
+  if(pts.length<3)return null;var fin=nn(a.valor_final_eur)||pts[pts.length-1].v;pts[pts.length-1].v=fin;return {t0:pts[0].t,t1:pts[pts.length-1].t,v0:20000,v1:fin,pts:pts}}
+function pintarGrafico(){var hayL=!!(S.hz&&S.hz.resumen&&S.hz.serie),se=null,RL=null;
+  Array.prototype.forEach.call(document.getElementById("ranges").children,function(b){if(b.hasAttribute("data-largo"))b.hidden=!(hayL&&S.hz.resumen[b.dataset.r])});
+  if(/^(1_anio|2_anios|5_anios|desde_2017)$/.test(S.rango)){RL=largo();se=RL&&serieLarga(RL);if(!se){S.rango="MAX";RL=null}}
+  if(se){var a=RL.fios||{};S.etq="del "+fdl(T(st(a.inicio)))+" de "+st(a.inicio).slice(0,4)+" al "+fdl(T(st(a.fin)))+" de "+st(a.fin).slice(0,4);
+    document.getElementById("lbl").textContent="Simulación con 20.000 € al inicio del periodo";
+    dibujar(document.getElementById("svg"),se,{h:200,scrub:function(v,t){if(v==null)cabecera(se.v1,se.v0,S.etq);else cabecera(v,se.v0,fdl(t)+" de "+new Date(t).getUTCFullYear())}})}
+  else{var R=rangoActual();se=serie(R.t0,R.t1);S.etq=R.et;document.getElementById("lbl").textContent="Valor de la cartera";
+    dibujar(document.getElementById("svg"),se,{h:200,scrub:function(v,t){if(v==null)cabecera(se.v1,se.v0,S.etq);else cabecera(v,se.v0,fd(t)+" · "+fh(t))}})}
+  cabecera(se.v1,se.v0,S.etq);pintarDatos(se,RL);
+  Array.prototype.forEach.call(document.getElementById("ranges").children,function(b){b.setAttribute("aria-pressed",String(b.dataset.r===S.rango))})}
+function caida(vals){var pico=0,dd=0;vals.forEach(function(v){if(v>pico)pico=v;if(pico>0)dd=Math.max(dd,(pico-v)/pico*100)});return dd}
+/* Los mismos datos debajo del gráfico en todos los periodos: rentabilidad, peor caída, S&P 500 y lo que aporta cada parte. */
+function pintarDatos(se,RL){var box=document.getElementById("hz"),C=S.C,T4,filas,nota;box.textContent="";
+  if(RL){var a=RL.fios||{},sp=RL.sp500||{},ap=a.aportacion_eur||{},op=a.operaciones||{};
+    T4=[["Rentabilidad anual",sg(nn(a.rentabilidad_anual_pct),1," %"),cl(nn(a.rentabilidad_anual_pct))],["Peor caída","−"+num(nn(a.peor_caida_pct),1)+" %"],["S&P 500 mismo periodo",sg(nn(sp.ganancia_eur),0," €"),cl(nn(sp.ganancia_eur))],["S&P 500 anual · caída",sg(nn(sp.rentabilidad_anual_pct),1," %")+" · −"+num(nn(sp.peor_caida_pct),0)+" %"]];
+    filas=[["cesta","cartera","Cartera a largo plazo","con filtro de tendencia",nn(ap.cartera)],["oro","oro","Oro a la apertura",(op.oro||0)+" operaciones",nn(ap.oro)],["canal","canal","Copia del canal",(op.canal||0)+" operaciones",nn(ap.canal)],["orb","orb","Rango de apertura",(op.orb||0)+" operaciones",nn(ap.orb)]];
+    nota="Simulación del bot con las mismas reglas de la app y 20.000 € al inicio del periodo (datos hasta el "+fdl(T(st(S.hz.hasta)))+"). Las operaciones antes de que cada estrategia estuviera en marcha están calculadas, no hechas. El gráfico es semanal y aproximado."}
+  else{var g=se.v1-se.v0,ret=se.v0?g/se.v0*100:0,dd=caida([se.v0].concat(se.pts.map(function(p){return p.v}))),L={},ops=0;
+    C.ev.forEach(function(r){if(r.ts>=se.t0&&r.ts<=se.t1){var x=L[r.o.l]=L[r.o.l]||{pnl:0,n:0};x.pnl+=r.pnl;x.n++;ops+=r.pnl}});
+    var fs=Object.keys(S.px).sort(),cs=[],base=null;fs.forEach(function(f){var p=nn(S.px[f]&&S.px[f].SPY),t=T(f,"22:00");if(!(p>0))return;if(t<se.t0)base=p;else if(t<=se.t1)cs.push(p)});
+    if(base==null&&cs.length>1)base=cs[0];var hay=base>0&&cs.length>0,rs=hay?(cs[cs.length-1]/base-1)*100:0,gs=se.v0*rs/100;
+    T4=[["FIOS en el periodo",sg(ret,2," %")+" · "+sg(g,0," €"),cl(g)],["S&P 500 en el periodo",hay?sg(rs,2," %")+" · "+sg(gs,0," €"):"Sin cierre aún",hay?cl(gs):"muted"],["Peor caída · FIOS / S&P","−"+num(dd,1)+" % / "+(hay?"−"+num(caida([base].concat(cs)),1)+" %":"—")],["Diferencia con el S&P",hay?sg(g-gs,0," €"):"—",hay?cl(g-gs):""]];
+    function n(l){var k=(L[l]||{}).n||0;return k+(k===1?" operación":" operaciones")}function p(l){return (L[l]||{}).pnl||0}
+    filas=[];if(C.pc>0)filas.push(["cesta","cartera","Cartera a largo plazo",C.filtro?"con filtro de tendencia":"valorada al cierre",g-ops]);
+    filas.push(["oro","oro","Oro a la apertura",n("oro"),p("oro")],["canal","canal","Copia del canal",n("canal"),p("canal")],["orb","orb","Rango de apertura",n("orb"),p("orb")]);
+    nota="Los dos se miden sobre el mismo valor de partida, "+eur(se.v0,0)+": con el mismo % saldrían los mismos €. FIOS llega hasta el último dato de la cuenta; el S&P 500, hasta el último cierre de su fondo cotizado"+(hay?" (puede ir un día por detrás).":"; todavía no hay cierre dentro del periodo.")+" La rentabilidad no está anualizada."}
+  var gr=h("div",{class:"grid2"});T4.forEach(function(x){gr.appendChild(h("div",{class:"tile"},h("div",{class:"k",text:x[0]}),h("div",{class:"v "+(x[2]||""),text:x[1]})))});
+  box.appendChild(h("div",{class:"sec",style:"margin-top:12px"},gr));
+  var card=h("div",{class:"card",style:"margin-top:10px"});
+  filas.filter(function(x){return (S.exc||[]).indexOf(x[1])<0}).forEach(function(x){card.appendChild(h("div",{class:"row"},icono(x[0]),h("span",{class:"mid"},h("span",{class:"t",text:x[2]}),h("span",{class:"s",text:x[3]})),h("span",{class:"r"},h("b",{class:cl(x[4]),text:sg(x[4],RL?0:2," €")}))))});
+  box.appendChild(card);box.appendChild(h("p",{class:"hznote",text:nota}))}
 function filaOp(r,conFecha){var o=r.o;
   return h("button",{type:"button",class:"row",onclick:function(){empujar("Orden",function(c){pantallaOp(c,r)})}},icono(o.a),
     h("span",{class:"mid"},h("span",{class:"t",text:nombre(o.a)}),h("span",{class:"s",text:(o.s==="C"?"Venta":"Compra")+" · "+(conFecha?fd(r.te)+" · ":"")+st(o.he)})),
     h("span",{class:"r"},h("b",{class:cl(r.pnl),text:sg(r.pnl,2," €")}),h("span",{text:sg(nn(o.p),2," %")})))}
 function pintarInicio(){
-  var C=S.C,E=S.estado||{};pintarGrafico();pintarHz();
+  var C=S.C,E=S.estado||{};pintarGrafico();
   var din=document.getElementById("dinero");din.textContent="";var L=Array.isArray(E.abiertas)?E.abiertas.filter(Boolean):[];
   if(C.pc>0)din.appendChild(h("button",{type:"button",class:"row",onclick:function(){var x=document.getElementById("sec-inv");if(x&&x.scrollIntoView)x.scrollIntoView({behavior:"smooth",block:"start"})}},icono("cesta"),
     h("span",{class:"mid"},h("span",{class:"t",text:"Invertido"}),h("span",{class:"s",text:C.H.filter(function(x){return !x.liq&&!x.fuera}).length+" activos"+(C.liq>0.5&&C.cart?" · "+num(C.liq/C.cart*100,0)+" % en letras":" a largo plazo")})),h("span",{class:"r"},h("b",{text:eur(C.cart)}),h("span",{class:cl(C.pnlCart),text:sg(C.pnlCart,2," €")}))));
@@ -398,27 +422,6 @@ function pintarInicio(){
   if(!C.rows.length)ope.appendChild(h("div",{class:"empty",text:"Todavía no hay operaciones."}));
   var ul=document.getElementById("ultimos");ul.textContent="";C.ev.slice(-5).reverse().forEach(function(r){ul.appendChild(filaOp(r,true))});
   if(!C.ev.length)ul.appendChild(h("div",{class:"empty",text:"Todavía no hay operaciones."}))}
-
-function pintarHz(){}
-function ddPct(pts){var pk=-Infinity,dd=0;pts.forEach(function(p){if(p.v>pk)pk=p.v;if(pk>0)dd=Math.max(dd,(pk-p.v)/pk*100)});return dd}
-function spy(t0,t1){var f=Object.keys(S.px).sort().filter(function(d){return nn(S.px[d].SPY)>0});if(f.length<2)return null;var d0=new Date(t0).toISOString().slice(0,10),d1=new Date(t1).toISOString().slice(0,10),a=null,b=null;
-  f.forEach(function(d){if(d<d0)a=d;if(d<=d1)b=d});if(!a)a=f[0];if(!b||b<=a)return null;return nn(S.px[b].SPY)/nn(S.px[a].SPY)-1}
-function pintarResumen(o){var box=document.getElementById("hz"),tag=document.getElementById("hz-tag");box.textContent="";var C=S.C,filas=[],tiles=[],nota="";
-  var ICO={cartera:["cesta","Cartera a largo plazo","con filtro de tendencia"],oro:["oro","Oro a la apertura",""],canal:["canal","Copia del canal",""],orb:["orb","Rango de apertura",""]};
-  if(o.largo){var a=o.sl.a,sp=o.sl.R.sp500||{},ap=a.aportacion_eur||{},op=a.operaciones||{};tag.textContent="simulado con 20.000 €";
-    tiles=[["Rentabilidad anual",sg(nn(a.rentabilidad_anual_pct),1," %"),cl(nn(a.rentabilidad_anual_pct))],["Peor caída","−"+num(nn(a.peor_caida_pct),1)+" %"],["S&P 500 mismo periodo",sg(nn(sp.ganancia_eur),0," €"),cl(nn(sp.ganancia_eur))],["S&P 500 anual · caída",sg(nn(sp.rentabilidad_anual_pct),1," %")+" · −"+num(nn(sp.peor_caida_pct),0)+" %"]];
-    ["cartera","oro","canal","orb"].forEach(function(k){if(ap[k]==null||(S.exc||[]).indexOf(k)>=0)return;filas.push([k,nn(ap[k]),k==="cartera"?ICO[k][2]:(op[k]||0)+" operaciones"])});
-    nota="Simulación del bot con las reglas de la app y 20.000 € al inicio del periodo (datos hasta el "+fdl(T(st(S.hz.hasta)))+"). Lo anterior a que cada estrategia estuviera en marcha está calculado, no hecho. El gráfico es semanal."}
-  else{var se=o.se,t0=se.t0,t1=se.t1,g=se.v1-se.v0,pc=se.v0?g/se.v0*100:0,sp=spy(t0,t1);tag.textContent="datos del prototipo";
-    var dias=(t1-t0)/864e5,anu=dias>=60&&se.v0>0?(Math.pow(se.v1/se.v0,365/dias)-1)*100:null;
-    var rs=C.rows.filter(function(r){return r.ts>=t0&&r.ts<=t1}),gan=rs.filter(function(r){return r.pnl>0}).length;
-    tiles=[[anu==null?"Rentabilidad del periodo":"Rentabilidad anualizada",anu==null?sg(pc,2," %"):sg(anu,1," %"),cl(anu==null?pc:anu)],["Peor caída",ddPct(se.pts)>0.005?"−"+num(ddPct(se.pts),1)+" %":"0 %"],["S&P 500 mismo periodo",sp==null?"—":sg(se.v0*sp,0," €"),sp==null?"":cl(sp)],[rs.length?"Operaciones · ganadas":"Operaciones",String(rs.length)+(rs.length?" · "+num(gan/rs.length*100,0)+" %":"")]];
-    if(C.pc>0){var dc=0;C.orden.forEach(function(k){var d=C.dias[k],td=T(d.f,"22:00");if(td>=t0&&td<=t1)dc+=d.dCart});filas.push(["cartera",dc,ICO.cartera[2]])}
-    ["oro","canal","orb"].forEach(function(l){var x=rs.filter(function(r){return r.o.l===l});if(!C.L[l])return;filas.push([l,x.reduce(function(s,r){return s+r.pnl},0),x.length+(x.length===1?" operación":" operaciones")])});
-    nota="Resultado real del prototipo en este periodo: cartera valorada a diario y operaciones cerradas. El S&P 500 es lo que habría hecho el mismo dinero del inicio."}
-  var gr=h("div",{class:"grid2"});tiles.forEach(function(x){gr.appendChild(h("div",{class:"tile"},h("div",{class:"k",text:x[0]}),h("div",{class:"v "+(x[2]||""),text:x[1]})))});box.appendChild(gr);
-  if(filas.length){var card=h("div",{class:"card",style:"margin-top:10px"});filas.forEach(function(x){var I=ICO[x[0]];card.appendChild(h("div",{class:"row"},icono(I[0]),h("span",{class:"mid"},h("span",{class:"t",text:I[1]}),h("span",{class:"s",text:x[2]})),h("span",{class:"r"},h("b",{class:cl(x[1]),text:sg(x[1],0," €")}))))});box.appendChild(card)}
-  box.appendChild(h("p",{class:"hznote",text:nota}))}
 
 /* ---------- actividad ---------- */
 function filaInfo(ic,t,s,der){return h("div",{class:"row"},icono(ic),h("span",{class:"mid"},h("span",{class:"t",text:t}),h("span",{class:"s",text:s})),der?h("span",{class:"r"},h("b",{text:der})):null)}
