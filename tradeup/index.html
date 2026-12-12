@@ -211,8 +211,8 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
 <script>
 (function(){
 "use strict";
-var ACT={MGC:{n:"Oro",s:"Micro futuro del oro"},TSLA:{n:"Tesla",s:"Acción · TSLA"},NVDA:{n:"Nvidia",s:"Acción · NVDA"}};
-var LIN={oro:{n:"Oro a la apertura",s:"Micro futuro del oro · Nueva York"},canal:{n:"Copia del canal",s:"Tesla y Nvidia · en directo"},orb:{n:"Rango de apertura",s:"Tesla · primeros 15 minutos"}};
+var ACT={MGC:{n:"Oro",s:"Micro futuro del oro"},TSLA:{n:"Tesla",s:"Acción · TSLA"},NVDA:{n:"Nvidia",s:"Acción · NVDA"},BTC:{n:"Bitcoin"},ETH:{n:"Ethereum"},SOL:{n:"Solana"},BNB:{n:"BNB"},XRP:{n:"XRP"},ADA:{n:"Cardano"},DOGE:{n:"Dogecoin"}};
+var LIN={oro:{n:"Oro a la apertura",s:"Micro futuro del oro · Nueva York"},canal:{n:"Copia del canal",s:"Tesla y Nvidia · en directo"},orb:{n:"Rango de apertura",s:"Tesla · primeros 15 minutos"},cripto:{n:"Tendencia cripto",s:"7 criptos · objetivo 6 veces el riesgo"}};
 var MOT={objetivo:"Objetivo alcanzado",stop:"Stop",hora:"Cierre al final de la sesión",venta:"Venta",be:"Salida sin ganancia"};
 var ORI={real:"Orden real",papel:"Cuenta de prueba",recon:"Calculada"};
 var ORIX={real:"Ejecutada en la cuenta del examen y pasada al tamaño de esta cartera.",papel:"Hecha por el bot en una cuenta de prueba, con precios reales.",recon:"Lo que la misma regla habría hecho ese día, con los precios reales."};
@@ -253,6 +253,7 @@ function icono(a){var e=h("span",{class:"ic"});
   if(a==="MGC"||a==="GLD"||a==="oro"){e.className="ic MGC";e.appendChild(pic("MGC"));return e}
   if(a==="TSLA"||a==="NVDA"){e.className="ic "+a;e.appendChild(pic(a));return e}
   if(a==="LIQ"){e.className="ic cash";e.appendChild(pic("letras"));return e}
+  if(a==="cripto"){e.className="ic cash";e.appendChild(pic("tend"));return e}
   if(a==="canal"||a==="orb"||a==="cash"||a==="cesta"||a==="tend"){e.className="ic cash";e.appendChild(pic(a));return e}
   if(HCOL[a]){e.style.background=HCOL[a];e.textContent=HLAB[a];if(a==="BTC"||a==="ETH")e.style.fontSize="17px";return e}
   e.textContent=st(a).slice(0,4);return e}
@@ -289,10 +290,10 @@ function calcular(){
   /* operaciones: el tamaño sale del valor total en ese momento */
   var ops=S.ops.slice().sort(function(a,b){return (a.f+a.he+a.id)<(b.f+b.he+b.id)?-1:1}),cash=cap*(1-pc),rows=[];
   ops.forEach(function(o){var mult=nn(o.mult)||1,pe=nn(o.pe),sp=nn(o.sp)||0.7,p=nn(o.p),eq=(pc>0?cartAntes(o.f):0)+cash;
-    var u=pe>0?(eq*RIESGO/100)/(pe*sp/100*mult):0;u=Math.max(1,Math.round(u));
+    var u=pe>0?(eq*(nn(o.r)||RIESGO)/100)/(pe*sp/100*mult):0;u=Math.max(1,Math.round(u));
     var com=u*nn(o.c),pnl=u*mult*pe*p/100-com;cash+=pnl;
     var te=T(o.f,o.he),ts,aprox=false;
-    if(o.hs){ts=T(o.f,o.hs);if(ts<te)ts+=864e5}else{aprox=true;ts=o.m==="hora"?T(o.f,"21:59"):te+(o.l==="orb"?90:12)*6e4}
+    if(o.hs){ts=T(o.fs||o.f,o.hs);if(ts<te)ts+=864e5}else{aprox=true;ts=o.m==="hora"?T(o.f,"21:59"):te+(o.l==="orb"?90:12)*6e4}
     rows.push({o:o,u:u,pnl:pnl/fx,com:com/fx,noc:u*mult*pe/fx,te:te,ts:ts,aprox:aprox})});
   /* línea de tiempo: cierres de operaciones y valoración diaria de la cartera a las 22:00 */
   var ev=rows.slice().sort(function(a,b){return a.ts-b.ts||a.te-b.te}),tl=[];
@@ -385,7 +386,7 @@ function pintarDatos(se,RL){var box=document.getElementById("hz"),C=S.C,T4,filas
     T4=[["FIOS en el periodo",sg(ret,2," %")+" · "+sg(g,0," €"),cl(g)],["S&P 500 en el periodo",hay?sg(rs,2," %")+" · "+sg(gs,0," €"):"Sin cierre aún",hay?cl(gs):"muted"],["Peor caída · FIOS / S&P","−"+num(dd,1)+" % / "+(hay?"−"+num(caida([base].concat(cs)),1)+" %":"—")],["Diferencia con el S&P",hay?sg(g-gs,0," €"):"—",hay?cl(g-gs):""]];
     function n(l){var k=(L[l]||{}).n||0;return k+(k===1?" operación":" operaciones")}function p(l){return (L[l]||{}).pnl||0}
     filas=[];if(C.pc>0)filas.push(["cesta","cartera","Cartera a largo plazo",C.filtro?"con filtro de tendencia":"valorada al cierre",g-ops]);
-    filas.push(["oro","oro","Oro a la apertura",n("oro"),p("oro")],["canal","canal","Copia del canal",n("canal"),p("canal")],["orb","orb","Rango de apertura",n("orb"),p("orb")]);
+    filas.push(["oro","oro","Oro a la apertura",n("oro"),p("oro")],["canal","canal","Copia del canal",n("canal"),p("canal")],["orb","orb","Rango de apertura",n("orb"),p("orb")],["cripto","cripto","Tendencia cripto",n("cripto"),p("cripto")]);
     nota="Los dos se miden sobre el mismo valor de partida, "+eur(se.v0,0)+": con el mismo % saldrían los mismos €. FIOS llega hasta el último dato de la cuenta; el S&P 500, hasta el último cierre de su fondo cotizado"+(hay?" (puede ir un día por detrás).":"; todavía no hay cierre dentro del periodo.")+" La rentabilidad no está anualizada."}
   var gr=h("div",{class:"grid2"});T4.forEach(function(x){gr.appendChild(h("div",{class:"tile"},h("div",{class:"k",text:x[0]}),h("div",{class:"v "+(x[2]||""),text:x[1]})))});
   box.appendChild(h("div",{class:"sec",style:"margin-top:12px"},gr));
@@ -415,7 +416,8 @@ function pintarInicio(){
     h("span",{class:"mid"},h("span",{class:"t",text:"Filtro de tendencia"}),h("span",{class:"s",text:fuera.length?"Fuera: "+fuera.map(function(x){return nomH(x.k)}).join(", "):"Todos los activos dentro"})),
     h("span",{class:"r"},h("b",{text:fuera.length?fuera.length+" fuera":"Todo dentro"}),h("span",{text:"media "+C.filtro.n+" meses"}))));
   var ope=document.getElementById("operativa");ope.textContent="";
-  ["canal","oro","orb"].forEach(function(l){var x=C.L[l];if(!x)return;var acc=0,cum=[0].concat(x.rows.map(function(r){acc+=r.pnl;return acc}));
+  ["canal","oro","orb","cripto"].forEach(function(l){var x=C.L[l];
+    if(!x){if(l==="cripto"&&(S.exc||[]).indexOf("cripto")<0)ope.appendChild(h("div",{class:"row"},icono(l),h("span",{class:"mid"},h("span",{class:"t",text:LIN[l].n}),h("span",{class:"s",text:"Sin entradas: esperando tendencia alcista"})),h("span",{class:"r"},h("b",{class:"muted",text:"0,00 €"}),h("span",{text:"2,5 % de riesgo"}))));return}var acc=0,cum=[0].concat(x.rows.map(function(r){acc+=r.pnl;return acc}));
     ope.appendChild(h("button",{type:"button",class:"row",onclick:function(){empujar(LIN[l].n,function(c){pantallaLinea(c,l)})}},icono(l),
       h("span",{class:"mid"},h("span",{class:"t",text:LIN[l].n}),h("span",{class:"s",text:x.n+" operaciones"})),
       cum.length>2?chispa(cum):null,h("span",{class:"r"},h("b",{class:cl(x.pnl),text:sg(x.pnl,2," €")}),h("span",{text:sg(x.pnl/C.cap*100,2," %")}))))});
