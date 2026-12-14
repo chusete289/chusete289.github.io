@@ -212,7 +212,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px;border-ra
 (function(){
 "use strict";
 var ACT={MGC:{n:"Oro",s:"Micro futuro del oro"},TSLA:{n:"Tesla",s:"Acción · TSLA"},NVDA:{n:"Nvidia",s:"Acción · NVDA"},BTC:{n:"Bitcoin"},ETH:{n:"Ethereum"},SOL:{n:"Solana"},BNB:{n:"BNB"},XRP:{n:"XRP"},ADA:{n:"Cardano"},DOGE:{n:"Dogecoin"}};
-var LIN={oro:{n:"Oro a la apertura",s:"Micro futuro del oro · Nueva York"},canal:{n:"Copia del canal",s:"Tesla y Nvidia · en directo"},orb:{n:"Rango de apertura",s:"Tesla · primeros 15 minutos"},cripto:{n:"Tendencia cripto",s:"7 criptos · objetivo 6 veces el riesgo"}};
+var LIN={oro:{n:"Oro a la apertura",s:"Micro futuro del oro · Nueva York"},canal:{n:"Copia del canal",s:"Tesla y Nvidia · en directo"},orb:{n:"Rango de apertura",s:"Tesla · primeros 15 minutos"},cripto:{n:"Tendencia cripto",s:"7 criptos · objetivo 6 veces el riesgo"},defi:{n:"DeFi · venta de puts",s:"Bitcoin · garantía en USDC, 10 % del FIOS"}};
 var MOT={objetivo:"Objetivo alcanzado",stop:"Stop",hora:"Cierre al final de la sesión",venta:"Venta",be:"Salida sin ganancia"};
 var ORI={real:"Orden real",papel:"Cuenta de prueba",recon:"Calculada"};
 var ORIX={real:"Ejecutada en la cuenta del examen y pasada al tamaño de esta cartera.",papel:"Hecha por el bot en una cuenta de prueba, con precios reales.",recon:"Lo que la misma regla habría hecho ese día, con los precios reales."};
@@ -247,13 +247,15 @@ var PIC={MGC:[["path",{d:"M8.3 8.5h7.4l3.8 8.5h-15z"}],["path",{d:"M9.7 12.7h4.6
   cash:[["rect",{x:3,y:6,width:18,height:13,rx:3}],["path",{d:"M3 10.5h18M7 15h3"}]],
   cesta:[["path",{d:"M12 3v9h9a9 9 0 1 1-9-9z"}],["path",{d:"M15.5 3.6A9 9 0 0 1 20.4 8.500H15.500z"}]],
   letras:[["path",{d:"M4 10l8-5 8 5"}],["path",{d:"M6.5 10v7M10.2 10v7M13.8 10v7M17.5 10v7M4 19.5h16"}]],
-  tend:[["path",{d:"M4 17l5-5 3.5 3.5L20 8"}],["path",{d:"M15.5 8H20v4.5"}]]};
+  tend:[["path",{d:"M4 17l5-5 3.5 3.5L20 8"}],["path",{d:"M15.5 8H20v4.5"}]],
+  defi:[["ellipse",{cx:12,cy:6.5,rx:6.5,ry:2.7}],["path",{d:"M5.5 6.5v5c0 1.5 2.9 2.7 6.5 2.7s6.5-1.2 6.5-2.7v-5"}],["path",{d:"M5.5 11.5v5c0 1.5 2.9 2.7 6.5 2.7s6.5-1.2 6.5-2.7v-5"}]]};
 function pic(n){var s=sv("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"1.9","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});(PIC[n]||[]).forEach(function(x){s.appendChild(sv(x[0],x[1]))});return s}
 function icono(a){var e=h("span",{class:"ic"});
   if(a==="MGC"||a==="GLD"||a==="oro"){e.className="ic MGC";e.appendChild(pic("MGC"));return e}
   if(a==="TSLA"||a==="NVDA"){e.className="ic "+a;e.appendChild(pic(a));return e}
   if(a==="LIQ"){e.className="ic cash";e.appendChild(pic("letras"));return e}
   if(a==="cripto"){e.className="ic cash";e.appendChild(pic("tend"));return e}
+  if(a==="defi"){e.className="ic cash";e.appendChild(pic("defi"));return e}
   if(a==="canal"||a==="orb"||a==="cash"||a==="cesta"||a==="tend"){e.className="ic cash";e.appendChild(pic(a));return e}
   if(HCOL[a]){e.style.background=HCOL[a];e.textContent=HLAB[a];if(a==="BTC"||a==="ETH")e.style.fontSize="17px";return e}
   e.textContent=st(a).slice(0,4);return e}
@@ -386,7 +388,7 @@ function pintarDatos(se,RL){var box=document.getElementById("hz"),C=S.C,T4,filas
     T4=[["FIOS en el periodo",sg(ret,2," %")+" · "+sg(g,0," €"),cl(g)],["S&P 500 en el periodo",hay?sg(rs,2," %")+" · "+sg(gs,0," €"):"Sin cierre aún",hay?cl(gs):"muted"],["Peor caída · FIOS / S&P","−"+num(dd,1)+" % / "+(hay?"−"+num(caida([base].concat(cs)),1)+" %":"—")],["Diferencia con el S&P",hay?sg(g-gs,0," €"):"—",hay?cl(g-gs):""]];
     function n(l){var k=(L[l]||{}).n||0;return k+(k===1?" operación":" operaciones")}function p(l){return (L[l]||{}).pnl||0}
     filas=[];if(C.pc>0)filas.push(["cesta","cartera","Cartera a largo plazo",C.filtro?"con filtro de tendencia":"valorada al cierre",g-ops]);
-    filas.push(["oro","oro","Oro a la apertura",n("oro"),p("oro")],["canal","canal","Copia del canal",n("canal"),p("canal")],["orb","orb","Rango de apertura",n("orb"),p("orb")],["cripto","cripto","Tendencia cripto",n("cripto"),p("cripto")]);
+    filas.push(["oro","oro","Oro a la apertura",n("oro"),p("oro")],["canal","canal","Copia del canal",n("canal"),p("canal")],["orb","orb","Rango de apertura",n("orb"),p("orb")],["cripto","cripto","Tendencia cripto",n("cripto"),p("cripto")],["defi","defi","DeFi · venta de puts",n("defi"),p("defi")]);
     nota="Los dos se miden sobre el mismo valor de partida, "+eur(se.v0,0)+": con el mismo % saldrían los mismos €. FIOS llega hasta el último dato de la cuenta; el S&P 500, hasta el último cierre de su fondo cotizado"+(hay?" (puede ir un día por detrás).":"; todavía no hay cierre dentro del periodo.")+" La rentabilidad no está anualizada."}
   var gr=h("div",{class:"grid2"});T4.forEach(function(x){gr.appendChild(h("div",{class:"tile"},h("div",{class:"k",text:x[0]}),h("div",{class:"v "+(x[2]||""),text:x[1]})))});
   box.appendChild(h("div",{class:"sec",style:"margin-top:12px"},gr));
@@ -395,7 +397,7 @@ function pintarDatos(se,RL){var box=document.getElementById("hz"),C=S.C,T4,filas
   box.appendChild(card);box.appendChild(h("p",{class:"hznote",text:nota}))}
 function filaOp(r,conFecha){var o=r.o;
   return h("button",{type:"button",class:"row",onclick:function(){empujar("Orden",function(c){pantallaOp(c,r)})}},icono(o.a),
-    h("span",{class:"mid"},h("span",{class:"t",text:nombre(o.a)}),h("span",{class:"s",text:(o.s==="C"?"Venta":"Compra")+" · "+(conFecha?fd(r.te)+" · ":"")+st(o.he)})),
+    h("span",{class:"mid"},h("span",{class:"t",text:nombre(o.a)}),h("span",{class:"s",text:(o.l==="defi"?"Venta de put":(o.s==="C"?"Venta":"Compra"))+" · "+(conFecha?fd(r.te)+" · ":"")+st(o.he)})),
     h("span",{class:"r"},h("b",{class:cl(r.pnl),text:sg(r.pnl,2," €")}),h("span",{text:sg(nn(o.p),2," %")})))}
 function pintarInicio(){
   var C=S.C,E=S.estado||{};pintarGrafico();
@@ -416,7 +418,7 @@ function pintarInicio(){
     h("span",{class:"mid"},h("span",{class:"t",text:"Filtro de tendencia"}),h("span",{class:"s",text:fuera.length?"Fuera: "+fuera.map(function(x){return nomH(x.k)}).join(", "):"Todos los activos dentro"})),
     h("span",{class:"r"},h("b",{text:fuera.length?fuera.length+" fuera":"Todo dentro"}),h("span",{text:"media "+C.filtro.n+" meses"}))));
   var ope=document.getElementById("operativa");ope.textContent="";
-  ["canal","oro","orb","cripto"].forEach(function(l){var x=C.L[l];
+  ["canal","oro","orb","cripto","defi"].forEach(function(l){var x=C.L[l];
     if(!x){if(l==="cripto"&&(S.exc||[]).indexOf("cripto")<0)ope.appendChild(h("div",{class:"row"},icono(l),h("span",{class:"mid"},h("span",{class:"t",text:LIN[l].n}),h("span",{class:"s",text:"Sin entradas: esperando tendencia alcista"})),h("span",{class:"r"},h("b",{class:"muted",text:"0,00 €"}),h("span",{text:"2,5 % de riesgo"}))));return}var acc=0,cum=[0].concat(x.rows.map(function(r){acc+=r.pnl;return acc}));
     ope.appendChild(h("button",{type:"button",class:"row",onclick:function(){empujar(LIN[l].n,function(c){pantallaLinea(c,l)})}},icono(l),
       h("span",{class:"mid"},h("span",{class:"t",text:LIN[l].n}),h("span",{class:"s",text:x.n+" operaciones"})),
@@ -483,13 +485,13 @@ function kvc(card,a,b){card.appendChild(h("div",{class:"kv"},h("span",{text:a}),
 function tiles(c,arr){var gr=h("div",{class:"grid2"});arr.forEach(function(x){gr.appendChild(h("div",{class:"tile"},h("div",{class:"k",text:x[0]}),h("div",{class:"v "+(x[2]||""),text:x[1]})))});c.appendChild(h("div",{class:"sec"},gr))}
 function grafEn(c,se,alto,etq){var box=h("div",{class:"chart"}),s=sv("svg",{role:"img","aria-label":etq});box.appendChild(s);c.appendChild(box);dibujar(s,se,{h:alto})}
 function pantallaOp(c,r){var o=r.o,A=ACT[o.a]||{n:st(o.a),s:""};
-  c.appendChild(h("div",{class:"hero"},icono(o.a),h("div",null,h("b",{text:A.n}),h("span",{text:(o.s==="C"?"Venta en corto":"Compra")+" · "+fd(r.te)}))));
+  c.appendChild(h("div",{class:"hero"},icono(o.a),h("div",null,h("b",{text:A.n}),h("span",{text:(o.l==="defi"?"Venta de put a 28 días":(o.s==="C"?"Venta en corto":"Compra"))+" · "+fd(r.te)}))));
   var chk=sv("svg",{viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"3","stroke-linecap":"round","stroke-linejoin":"round"});chk.appendChild(sv("path",{d:"M5 12.5l4.5 4.5L19 7.5"}));
   c.appendChild(h("div",{class:"status"},chk,"Cerrada"));
   c.appendChild(h("div",{class:"bigv "+cl(r.pnl),text:sg(r.pnl,2," €")}));
-  c.appendChild(h("div",{class:"muted",style:"font-size:14px;margin-top:4px",text:sg(nn(o.p),2," %")+" en el precio"}));
-  var k=h("div",{class:"card"});kvc(k,"Entrada",st(o.he)+" · "+num(nn(o.pe)));kvc(k,"Salida",(o.hs?st(o.hs):"hora no registrada")+" · "+num(nn(o.ps)));kvc(k,"Cantidad",o.a==="MGC"?r.u+(r.u===1?" contrato":" contratos"):num(r.u,0)+(r.u===1?" acción":" acciones"));
-  kvc(k,"Exposición",eur(r.noc,0));kvc(k,"Comisión",eur(r.com));kvc(k,"Motivo de salida",MOT[o.m]||st(o.m));kvc(k,"Valor total después",eur(r.eq));
+  c.appendChild(h("div",{class:"muted",style:"font-size:14px;margin-top:4px",text:sg(nn(o.p),2," %")+(o.l==="defi"?" sobre la garantía":" en el precio")}));
+  var k=h("div",{class:"card"});if(o.l==="defi"){kvc(k,"Garantía en USDC",eur(r.noc,0));kvc(k,"Vencimiento",fd(T(o.fs||o.f,o.hs))+" · "+st(o.hs));kvc(k,"Resultado sobre la garantía",sg(nn(o.p),2," %"))}else{kvc(k,"Entrada",st(o.he)+" · "+num(nn(o.pe)));kvc(k,"Salida",(o.hs?st(o.hs):"hora no registrada")+" · "+num(nn(o.ps)));kvc(k,"Cantidad",o.a==="MGC"?r.u+(r.u===1?" contrato":" contratos"):num(r.u,0)+(r.u===1?" acción":" acciones"));
+  kvc(k,"Exposición",eur(r.noc,0))}kvc(k,"Comisión",eur(r.com));kvc(k,"Motivo de salida",o.l==="defi"?(o.m==="stop"?"Bitcoin por debajo del precio pactado: se paga la diferencia":"Bitcoin por encima: la prima entera es ganancia"):(MOT[o.m]||st(o.m)));kvc(k,"Valor total después",eur(r.eq));
   c.appendChild(h("div",{class:"sec"},h("div",{class:"sec-h"},h("h2",{text:"Detalles de la orden"})),k));
   var k2=h("div",{class:"card"});kvc(k2,"Estrategia",(LIN[o.l]||{n:st(o.l)}).n);kvc(k2,"Tipo de dato",ORI[o.o]||st(o.o));
   c.appendChild(h("div",{class:"sec"},h("div",{class:"sec-h"},h("h2",{text:"Origen"})),k2,h("p",{class:"txt",text:(ORIX[o.o]||"")+(o.n?" "+st(o.n):"")})))}
